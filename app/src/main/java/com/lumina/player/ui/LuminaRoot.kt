@@ -156,7 +156,7 @@ fun LuminaRoot() {
             enter = slideInVertically(tween(360, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(240)),
             exit = slideOutVertically(tween(300, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(220)),
         ) {
-            DiscoverScreen(onClose = { showDiscover = false })
+            DiscoverScreen(onClose = { showDiscover = false }, onPlayed = { showDiscover = false; showPlayer = true })
         }
 
         AnimatedVisibility(

@@ -1,4 +1,5 @@
 package com.lumina.player.data
+import androidx.compose.ui.graphics.asAndroidBitmap
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -60,6 +61,12 @@ class ArtworkStore(private val context: Context) {
     }
 
     // ------------------------------------------------------------------ public API
+    private suspend fun remoteArt(track: Track): Bitmap? {
+        return try {
+            com.lumina.player.ui.RemoteCoverFetcher.load(context, track)?.asAndroidBitmap()
+        } catch (_: Throwable) { null }
+    }
+
     fun peek(track: Track): ArtworkBundle? = bundles.get(track.id)
 
     fun peekThumb(track: Track): ImageBitmap? = thumbs.get(track.id)
@@ -82,7 +89,7 @@ class ArtworkStore(private val context: Context) {
         return withContext(Dispatchers.IO) {
             gate.withPermit {
                 val decoded = try {
-                    decodeSmall(track)
+                    decodeSmall(track) ?: remoteArt(track)
                 } catch (t: Throwable) {
                     null
                 }

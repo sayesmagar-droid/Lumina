@@ -124,12 +124,23 @@ object RemoteCoverFetcher {
     }
 
     private fun itunesArtUrl(title: String, artist: String): String? {
-        val q = URLEncoder.encode("$title $artist".trim(), "UTF-8")
-        val bytes = httpGet("https://itunes.apple.com/search?term=$q&media=music&entity=song&limit=1") ?: return null
-        val arr = JSONObject(String(bytes, Charsets.UTF_8)).optJSONArray("results") ?: return null
-        if (arr.length() == 0) return null
-        val art = arr.getJSONObject(0).optString("artworkUrl100", "")
-        return art.replace("100x100", "600x600")
+        val t = title.trim()
+        val a = artist.trim()
+        if (t.isEmpty()) return null
+        val queries = ArrayList<String>()
+        if (a.isNotEmpty() && !a.equals("Unknown artist", true) && !a.equals("Unknown", true)) {
+            queries.add("$t $a")
+        }
+        queries.add(t)
+        for (q0 in queries) {
+            val q = URLEncoder.encode(q0, "UTF-8")
+            val bytes = httpGet("https://itunes.apple.com/search?term=$q&media=music&entity=song&limit=1") ?: continue
+            val arr = JSONObject(String(bytes, Charsets.UTF_8)).optJSONArray("results") ?: continue
+            if (arr.length() == 0) continue
+            val art = arr.getJSONObject(0).optString("artworkUrl100", "")
+            if (art.isNotBlank()) return art.replace("100x100", "600x600")
+        }
+        return null
     }
 
     suspend fun load(context: Context, track: Track): ImageBitmap? = withContext(Dispatchers.IO) {
@@ -230,14 +241,9 @@ fun ArtThumb(track: Track, size: Dp, corner: Dp, modifier: Modifier = Modifier) 
 fun RemoteCoverBackdrop(track: Track?, modifier: Modifier = Modifier) {
     if (track == null) return
     val context = LocalContext.current
-    val app = rememberApp()
     var bmp by remember(track.id) { mutableStateOf<ImageBitmap?>(RemoteCoverFetcher.peek(track.id)) }
     LaunchedEffect(track.id) {
-        val loaded = RemoteCoverFetcher.load(context, track)
-        if (loaded != null) {
-            bmp = loaded
-            RemoteCoverFetcher.inject(app.artwork, track.id, loaded)
-        }
+        bmp = RemoteCoverFetcher.load(context, track)
     }
     Box(modifier.fillMaxSize()) {
         if (bmp != null) {
@@ -247,9 +253,9 @@ fun RemoteCoverBackdrop(track: Track?, modifier: Modifier = Modifier) {
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
                     listOf(
-                        Color(0x551E3A8A),
-                        Color(0xAA0B1E3F),
-                        Color(0xF2020617)
+                        Color(0x331E3A8A),
+                        Color(0x880B1E3F),
+                        Color(0xDD020617)
                     )
                 )
             )
@@ -257,44 +263,10 @@ fun RemoteCoverBackdrop(track: Track?, modifier: Modifier = Modifier) {
     }
 }
 
-private fun playOnApp(app: Any, list: List<Track>, index: Int, source: String) {
-    val controller = try {
-        app.javaClass.getMethod("getPlayer").invoke(app)
-    } catch (_: Throwable) {
-        try {
-            val f = app.javaClass.getDeclaredField("player")
-            f.isAccessible = true
-            f.get(app)
-        } catch (_: Throwable) { null }
-    } ?: return
-    val methods = controller.javaClass.methods
-    methods.firstOrNull {
-        it.parameterTypes.size == 3 &&
-            List::class.java.isAssignableFrom(it.parameterTypes[0]) &&
-            (it.parameterTypes[1] == Int::class.javaPrimitiveType || it.parameterTypes[1] == Integer::class.java) &&
-            it.parameterTypes[2] == String::class.java
-    }?.let {
-        try { it.invoke(controller, list, index, source); return } catch (_: Throwable) {}
-    }
-    methods.firstOrNull {
-        it.parameterTypes.size == 2 &&
-            List::class.java.isAssignableFrom(it.parameterTypes[0]) &&
-            (it.parameterTypes[1] == Int::class.javaPrimitiveType || it.parameterTypes[1] == Integer::class.java)
-    }?.let {
-        try { it.invoke(controller, list, index); return } catch (_: Throwable) {}
-    }
-    val one = list.getOrNull(index) ?: return
-    methods.firstOrNull {
-        it.parameterTypes.size == 1 && it.parameterTypes[0].isAssignableFrom(Track::class.java)
-    }?.let {
-        try { it.invoke(controller, one) } catch (_: Throwable) {}
-    }
-}
-
 private val DISCOVER_CATS = listOf("Trending hits", "Pop", "Hip-Hop", "R&B", "Electronic", "Lo-Fi", "Rock", "Indie", "Chill")
 
 @Composable
-fun DiscoverScreen(onClose: () -> Unit) {
+fun DiscoverScreen(onClose: () -> Unit, onPlayed: () -> Unit = onClose) {
     val context = LocalContext.current
     val app = rememberApp()
     val prefs = remember { context.getSharedPreferences("online_favs", Context.MODE_PRIVATE) }
@@ -369,7 +341,10 @@ fun DiscoverScreen(onClose: () -> Unit) {
                             Modifier.fillMaxWidth().padding(vertical = 6.dp)
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(Color(0x223B82F6))
-                                .clickable { playOnApp(app, songs.map { it.track }, idx, "Discover · $cat") }
+                                .clickable {
+                                    app.player.play(songs.map { it.track }, idx, "Discover · $cat")
+                                    onPlayed()
+                                }
                                 .padding(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
