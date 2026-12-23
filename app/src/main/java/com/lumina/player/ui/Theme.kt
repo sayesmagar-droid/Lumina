@@ -8,15 +8,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 
 object LuminaColors {
-    val Bg = Color(0xFF02040A)
-    val BgSoft = Color(0xFF07101F)
-    val Panel = Color(0xFF0D1830)
-    val Accent = Color(0xFF00E5FF)
-    val Heart = Color(0xFFFF3D9A)
-    val NeonViolet = Color(0xFF8B5CFF)
-    val NeonCyan = Color(0xFF00F0FF)
-    val GlassEdge = Color(0x66FFFFFF)
-    val GlassTint = Color(0x22FFFFFF)
+    val Bg = Color(0xFF050B18)
+    val BgSoft = Color(0xFF0B1730)
+    val Panel = Color(0xCC13264B)
+    val Accent = Color(0xFF4DA6FF)
+    val Heart = Color(0xFFD946EF)
+    val NeonViolet = Color(0xFF6366F1)
+    val NeonCyan = Color(0xFF60A5FA)
+    val GlassEdge = Color(0x99DCEBFF)
+    val GlassTint = Color(0x442B5B9E)
 }
 
 @Composable

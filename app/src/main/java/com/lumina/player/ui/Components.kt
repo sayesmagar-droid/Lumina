@@ -125,7 +125,7 @@ fun Modifier.glass(
             drawOutline(outline, Color.Black.copy(alpha = 0.12f))
             drawOutline(
                 outline,
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), c.accent.copy(alpha = 0.58f)))
+                Brush.verticalGradient(listOf(Color(0x66A8CDFF), Color(0xAA2563EB)))
             )
         }
         GlassStyle.Pill -> {
@@ -226,7 +226,7 @@ fun rememberThumb(track: Track): ImageBitmap? {
 }
 
 @Composable
-fun ArtThumb(
+fun LegacyArtThumb(
     track: Track,
     size: Dp,
     modifier: Modifier = Modifier,

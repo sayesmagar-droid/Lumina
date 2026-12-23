@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +40,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,12 +55,21 @@ import kotlinx.coroutines.delay
 @Composable
 fun LuminaRoot() {
     val app = rememberApp()
+    val context = LocalContext.current
     val ui by app.player.state.collectAsState()
 
     var showPlayer by rememberSaveable { mutableStateOf(false) }
+    var showDiscover by rememberSaveable { mutableStateOf(false) }
     var decided by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { app.player.connect() }
+
+    // Fetch real cover art & inject into artwork store whenever current track changes
+    LaunchedEffect(ui.current?.id) {
+        val cur = ui.current ?: return@LaunchedEffect
+        val bmp = RemoteCoverFetcher.load(context, cur)
+        if (bmp != null) RemoteCoverFetcher.inject(app.artwork, cur.id, bmp)
+    }
 
     LaunchedEffect(ui.ready) {
         if (ui.ready && !decided) {
@@ -80,22 +92,22 @@ fun LuminaRoot() {
             .drawBehind {
                 drawRect(
                     Brush.radialGradient(
-                        colors = listOf(LuminaColors.NeonCyan.copy(alpha = 0.28f), Color.Transparent),
-                        center = Offset(size.width * 0.15f, size.height * 0.15f),
+                        colors = listOf(LuminaColors.NeonCyan.copy(alpha = 0.32f), Color.Transparent),
+                        center = Offset(size.width * 0.2f, size.height * 0.15f),
                         radius = size.width * 1.15f
                     )
                 )
                 drawRect(
                     Brush.radialGradient(
-                        colors = listOf(LuminaColors.NeonViolet.copy(alpha = 0.30f), Color.Transparent),
-                        center = Offset(size.width * 0.9f, size.height * 0.7f),
-                        radius = size.width * 1.2f
+                        colors = listOf(Color(0xFF1D4ED8).copy(alpha = 0.42f), Color.Transparent),
+                        center = Offset(size.width * 0.85f, size.height * 0.55f),
+                        radius = size.width * 1.25f
                     )
                 )
                 drawRect(
                     Brush.radialGradient(
-                        colors = listOf(LuminaColors.Heart.copy(alpha = 0.16f), Color.Transparent),
-                        center = Offset(size.width * 0.5f, size.height * 1.0f),
+                        colors = listOf(LuminaColors.NeonViolet.copy(alpha = 0.28f), Color.Transparent),
+                        center = Offset(size.width * 0.5f, size.height * 0.95f),
                         radius = size.width
                     )
                 )
@@ -103,10 +115,11 @@ fun LuminaRoot() {
     ) {
         if (decided) {
             LibraryScreen(ui = ui, onOpenPlayer = { showPlayer = true })
+
             val track = ui.current
-            if (track != null) {
+            if (track != null && !showPlayer) {
                 AnimatedVisibility(
-                    visible = !showPlayer,
+                    visible = !showDiscover,
                     modifier = Modifier.align(Alignment.BottomCenter),
                     enter = slideInVertically(tween(320, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(240)),
                     exit = slideOutVertically(tween(260, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(200)),
@@ -114,16 +127,47 @@ fun LuminaRoot() {
                     MiniPlayer(ui = ui, track = track, onOpen = { showPlayer = true })
                 }
             }
+
+            // Floating blue glass Discover button
+            if (!showPlayer && !showDiscover) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .navigationBarsPadding()
+                        .padding(end = 16.dp, bottom = 92.dp)
+                ) {
+                    GlassButton(
+                        onClick = { showDiscover = true },
+                        size = 54.dp,
+                        colors = { TrackColors.Default },
+                        style = GlassStyle.Accent,
+                    ) {
+                        Text("✦", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
         }
 
-        BackHandler(enabled = showPlayer) { showPlayer = false }
+        BackHandler(enabled = showDiscover) { showDiscover = false }
+        BackHandler(enabled = showPlayer && !showDiscover) { showPlayer = false }
 
         AnimatedVisibility(
-            visible = showPlayer && ui.current != null,
+            visible = showDiscover,
+            enter = slideInVertically(tween(360, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(240)),
+            exit = slideOutVertically(tween(300, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(220)),
+        ) {
+            DiscoverScreen(onClose = { showDiscover = false })
+        }
+
+        AnimatedVisibility(
+            visible = showPlayer && ui.current != null && !showDiscover,
             enter = slideInVertically(tween(460, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(300)),
             exit = slideOutVertically(tween(340, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(260)),
         ) {
-            NowPlayingScreen(onClose = { showPlayer = false })
+            Box(Modifier.fillMaxSize()) {
+                RemoteCoverBackdrop(track = ui.current)
+                NowPlayingScreen(onClose = { showPlayer = false })
+            }
         }
     }
 }
@@ -165,7 +209,7 @@ private fun MiniPlayer(
             )
             Text(
                 track.artist,
-                color = Color.White.copy(alpha = 0.68f),
+                color = Color.White.copy(alpha = 0.72f),
                 fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
