@@ -34,6 +34,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,12 +49,6 @@ import com.lumina.player.ui.library.LibraryScreen
 import com.lumina.player.ui.player.NowPlayingScreen
 import kotlinx.coroutines.delay
 
-/**
- * Decides what is on screen:
- *   - while the last session is being restored: just the dark window background (no flash)
- *   - then the Now Playing screen if a song is loaded, otherwise the library
- *   - the Now Playing screen slides over the library; a mini player brings it back
- */
 @Composable
 fun LuminaRoot() {
     val app = rememberApp()
@@ -62,19 +59,16 @@ fun LuminaRoot() {
 
     LaunchedEffect(Unit) { app.player.connect() }
 
-    // choose the first screen as soon as the player has restored its last session
     LaunchedEffect(ui.ready) {
         if (ui.ready && !decided) {
             decided = true
             showPlayer = ui.current != null
         }
     }
-    // safety net: never stay on the blank screen if the player service is slow to start
     LaunchedEffect(Unit) {
         delay(2500)
         if (!decided) decided = true
     }
-    // nothing left to show -> back to the library
     LaunchedEffect(ui.current == null) {
         if (ui.current == null) showPlayer = false
     }
@@ -83,10 +77,32 @@ fun LuminaRoot() {
         Modifier
             .fillMaxSize()
             .background(LuminaColors.Bg)
+            .drawBehind {
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(LuminaColors.NeonCyan.copy(alpha = 0.28f), Color.Transparent),
+                        center = Offset(size.width * 0.15f, size.height * 0.15f),
+                        radius = size.width * 1.15f
+                    )
+                )
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(LuminaColors.NeonViolet.copy(alpha = 0.30f), Color.Transparent),
+                        center = Offset(size.width * 0.9f, size.height * 0.7f),
+                        radius = size.width * 1.2f
+                    )
+                )
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(LuminaColors.Heart.copy(alpha = 0.16f), Color.Transparent),
+                        center = Offset(size.width * 0.5f, size.height * 1.0f),
+                        radius = size.width
+                    )
+                )
+            }
     ) {
         if (decided) {
             LibraryScreen(ui = ui, onOpenPlayer = { showPlayer = true })
-
             val track = ui.current
             if (track != null) {
                 AnimatedVisibility(
@@ -100,7 +116,6 @@ fun LuminaRoot() {
             }
         }
 
-        // registered after the library's handlers, so "back" closes the player first
         BackHandler(enabled = showPlayer) { showPlayer = false }
 
         AnimatedVisibility(
