@@ -111,7 +111,7 @@ object RemoteCoverFetcher {
     }
 
     private fun embedded(context: Context, track: Track): ImageBitmap? {
-        val raw = track.uri
+        val raw = track.uri.toString()
         if (raw.startsWith("http")) return null
         return try {
             val path = if (raw.startsWith("file://")) Uri.parse(raw).path ?: raw else raw
