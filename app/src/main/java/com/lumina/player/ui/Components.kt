@@ -1,4 +1,7 @@
 package com.lumina.player.ui
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.DrawStyle
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
@@ -344,17 +347,35 @@ fun ActionRow(
 }
 
 
-fun DrawScope.drawOutline(outline: Outline, color: Color) {
+
+fun DrawScope.drawOutline(
+    outline: Outline,
+    color: Color,
+    alpha: Float = 1f,
+    style: DrawStyle = Fill,
+    colorFilter: ColorFilter? = null,
+    blendMode: BlendMode = DrawScope.DefaultBlendMode
+) {
+    val c = color.copy(alpha = alpha)
     when (outline) {
-        is Outline.Rectangle -> drawRect(color, Offset(outline.rect.left, outline.rect.top), Size(outline.rect.width, outline.rect.height))
-        is Outline.Rounded -> drawRoundRect(color, Offset(outline.roundRect.left, outline.roundRect.top), Size(outline.roundRect.width, outline.roundRect.height), CornerRadius(outline.roundRect.topLeftCornerRadius.x, outline.roundRect.topLeftCornerRadius.y))
-        is Outline.Generic -> drawPath(outline.path, color)
+        is Outline.Rectangle -> drawRect(c, Offset(outline.rect.left, outline.rect.top), Size(outline.rect.width, outline.rect.height))
+        is Outline.Rounded -> drawRoundRect(c, Offset(outline.roundRect.left, outline.roundRect.top), Size(outline.roundRect.width, outline.roundRect.height), CornerRadius(outline.roundRect.topLeftCornerRadius.x, outline.roundRect.topLeftCornerRadius.y))
+        is Outline.Generic -> drawPath(outline.path, c)
     }
 }
-fun DrawScope.drawOutline(outline: Outline, brush: Brush) {
+
+fun DrawScope.drawOutline(
+    outline: Outline,
+    brush: Brush,
+    alpha: Float = 1f,
+    style: DrawStyle = Fill,
+    colorFilter: ColorFilter? = null,
+    blendMode: BlendMode = DrawScope.DefaultBlendMode
+) {
+    val b = brush
     when (outline) {
-        is Outline.Rectangle -> drawRect(brush, Offset(outline.rect.left, outline.rect.top), Size(outline.rect.width, outline.rect.height))
-        is Outline.Rounded -> drawRoundRect(brush, Offset(outline.roundRect.left, outline.roundRect.top), Size(outline.roundRect.width, outline.roundRect.height), CornerRadius(outline.roundRect.topLeftCornerRadius.x, outline.roundRect.topLeftCornerRadius.y))
-        is Outline.Generic -> drawPath(outline.path, brush)
+        is Outline.Rectangle -> drawRect(b, Offset(outline.rect.left, outline.rect.top), Size(outline.rect.width, outline.rect.height))
+        is Outline.Rounded -> drawRoundRect(b, Offset(outline.roundRect.left, outline.roundRect.top), Size(outline.roundRect.width, outline.roundRect.height), CornerRadius(outline.roundRect.topLeftCornerRadius.x, outline.roundRect.topLeftCornerRadius.y))
+        is Outline.Generic -> drawPath(outline.path, b)
     }
 }
