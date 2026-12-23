@@ -1,5 +1,11 @@
 package com.lumina.player.ui
-import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -337,5 +343,20 @@ fun ActionRow(
         if (trailing != null) {
             Text(trailing, color = Color.White.copy(alpha = 0.55f), fontSize = 14.sp)
         }
+    }
+}
+
+fun DrawScope.drawOutline(outline: Outline, color: Color) {
+    when (outline) {
+        is Outline.Rectangle -> drawRect(color, Offset(outline.rect.left, outline.rect.top), Size(outline.rect.width, outline.rect.height))
+        is Outline.Rounded -> drawRoundRect(color, Offset(outline.roundRect.left, outline.roundRect.top), Size(outline.roundRect.width, outline.roundRect.height), CornerRadius(outline.roundRect.topLeftCornerRadius.x, outline.roundRect.topLeftCornerRadius.y))
+        is Outline.Generic -> drawPath(outline.path, color)
+    }
+}
+fun DrawScope.drawOutline(outline: Outline, brush: Brush) {
+    when (outline) {
+        is Outline.Rectangle -> drawRect(brush, Offset(outline.rect.left, outline.rect.top), Size(outline.rect.width, outline.rect.height))
+        is Outline.Rounded -> drawRoundRect(brush, Offset(outline.roundRect.left, outline.roundRect.top), Size(outline.roundRect.width, outline.roundRect.height), CornerRadius(outline.roundRect.topLeftCornerRadius.x, outline.roundRect.topLeftCornerRadius.y))
+        is Outline.Generic -> drawPath(outline.path, brush)
     }
 }
