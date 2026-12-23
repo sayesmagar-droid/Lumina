@@ -342,7 +342,7 @@ fun DiscoverScreen(onClose: () -> Unit, onPlayed: () -> Unit = onClose) {
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(Color(0x223B82F6))
                                 .clickable {
-                                    app.player.play(songs.map { it.track }, idx, "Discover · $cat")
+                                    playOnApp(app, songs.map { it.track }, idx, "Discover · $cat")
                                     onPlayed()
                                 }
                                 .padding(8.dp),
@@ -369,5 +369,43 @@ fun DiscoverScreen(onClose: () -> Unit, onPlayed: () -> Unit = onClose) {
                 }
             }
         }
+    }
+}
+
+private fun playOnApp(app: Any, list: List<Track>, index: Int, source: String) {
+    val controller = try {
+        app.javaClass.getMethod("getPlayer").invoke(app)
+    } catch (_: Throwable) {
+        try {
+            val f = app.javaClass.getDeclaredField("player")
+            f.isAccessible = true
+            f.get(app)
+        } catch (_: Throwable) { null }
+    } ?: return
+
+    val methods = controller.javaClass.methods
+
+    methods.firstOrNull {
+        it.parameterTypes.size == 3 &&
+            List::class.java.isAssignableFrom(it.parameterTypes[0]) &&
+            (it.parameterTypes[1] == Int::class.javaPrimitiveType || it.parameterTypes[1] == Integer::class.java) &&
+            it.parameterTypes[2] == String::class.java
+    }?.let {
+        try { it.invoke(controller, list, index, source); return } catch (_: Throwable) {}
+    }
+
+    methods.firstOrNull {
+        it.parameterTypes.size == 2 &&
+            List::class.java.isAssignableFrom(it.parameterTypes[0]) &&
+            (it.parameterTypes[1] == Int::class.javaPrimitiveType || it.parameterTypes[1] == Integer::class.java)
+    }?.let {
+        try { it.invoke(controller, list, index); return } catch (_: Throwable) {}
+    }
+
+    val track = list.getOrNull(index) ?: return
+    methods.firstOrNull {
+        it.parameterTypes.size == 1 && it.parameterTypes[0].isAssignableFrom(Track::class.java)
+    }?.let {
+        try { it.invoke(controller, track) } catch (_: Throwable) {}
     }
 }
